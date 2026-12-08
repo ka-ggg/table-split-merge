@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>表格拆分/合并工具 — 在线免费，文件不上传</title>
+<meta name="description" content="免费在线表格拆分与合并：按行数拆、按班级/部门等列值拆，多张 CSV/XLSX 按表头对齐合并。纯浏览器本地处理，文件不上传服务器。">
+<style>
+  :root{--ink:#1a1a1a;--muted:#666;--line:#e3e3e3;--accent:#1668dc;--bg:#fafafa;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+  .wrap{max-width:880px;margin:0 auto;padding:24px 16px 64px}
+  header{text-align:center;padding:32px 0 8px}
+  h1{font-size:28px;margin:0 0 8px}
+  .sub{color:var(--muted);margin:0}
+  .badge{display:inline-block;margin-top:12px;padding:2px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted);background:var(--card)}
+  .tabs{display:flex;gap:8px;justify-content:center;margin:28px 0 16px}
+  .tabs button{font-size:16px;padding:8px 28px;border:1px solid var(--line);background:var(--card);border-radius:999px;cursor:pointer}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:36px 16px;text-align:center;color:var(--muted);cursor:pointer}
+  .drop.over{border-color:var(--accent);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
+  label{font-size:14px}
+  select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+  input[type=number]{width:90px}
+  .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 20px;font-size:15px;cursor:pointer}
+  .btn:disabled{background:#bbb;cursor:not-allowed}
+  .btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+  .btn.small{padding:4px 12px;font-size:13px}
+  table{border-collapse:collapse;width:100%;font-size:13px;display:block;overflow:auto;max-height:300px}
+  th,td{border:1px solid var(--line);padding:4px 8px;white-space:nowrap;text-align:left}
+  th{background:#f3f3f3}
+  .info{color:var(--muted);font-size:14px}
+  .err{color:#c0392b;font-size:14px}
+  .parts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .hidden{display:none}
+  section.doc{margin-top:40px}
+  section.doc h2{font-size:19px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  section.doc p,section.doc li{color:#333;font-size:15px}
+  footer{margin-top:48px;text-align:center;color:var(--muted);font-size:13px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>表格拆分 / 合并工具</h1>
+    <p class="sub">按行数拆、按班级/部门拆，多张表按表头对齐合并。支持 CSV 与 XLSX。</p>
+    <span class="badge">纯浏览器本地处理 · 文件不上传 · 免费 · 无需注册</span>
+  </header>
+
+  <div class="tabs">
+    <button id="tab-split" class="on">拆分一张表</button>
+    <button id="tab-merge">合并多张表</button>
+  </div>
+
+  <!-- 拆分 -->
+  <div id="pane-split">
+    <div class="card">
+      <div class="drop" id="split-drop">把 CSV / XLSX 文件拖到这里，或点击选择<br><span class="info">也可以先用示例数据试一下 ↓</span></div>
+      <input type="file" id="split-file" accept=".csv,.tsv,.txt,.xlsx" class="hidden">
+      <div class="row">
+        <button class="btn ghost small" id="split-sample">用示例数据</button>
+        <span class="info" id="split-info"></span>
+      </div>
+      <div class="row hidden" id="split-sheet-row">
+        <label>工作表 <select id="split-sheet"></select></label>
+      </div>
+      <div id="split-preview"></div>
+      <div class="row">
+        <label><input type="radio" name="split-mode" value="rows" checked> 按行数拆，每份
+          <input type="number" id="split-n" value="100" min="1"> 行</label>
+        <label><input type="radio" name="split-mode" value="col"> 按列值拆，列：
+          <select id="split-col"></select></label>
+      </div>
+      <div class="row">
+        <label>输出格式
+          <select id="split-fmt"><option value="xlsx">XLSX</option><option value="csv">CSV</option></select></label>
+        <label><input type="checkbox" id="split-header" checked> 第一行是表头</label>
+        <button class="btn" id="split-go" disabled>拆分并打包下载 ZIP</button>
+      </div>
+      <p class="err" id="split-err"></p>
+      <div class="parts" id="split-parts"></div>
+    </div>
+  </div>
+
+  <!-- 合并 -->
+  <div id="pane-merge" class="hidden">
+    <div class="card">
+      <div class="drop" id="merge-drop">把多个 CSV / XLSX 文件拖到这里，或点击多选</div>
+      <input type="file" id="merge-file" accept=".csv,.tsv,.txt,.xlsx" multiple class="hidden">
+      <div class="row">
+        <button class="btn ghost small" id="merge-sample">用示例数据</button>
+        <span class="info" id="merge-info"></span>
+      </div>
+      <div id="merge-list" class="info"></div>
+      <div id="merge-preview"></div>
+      <div class="row">
+        <label>输出格式
+          <select id="merge-fmt"><option value="xlsx">XLSX</option><option value="csv">CSV</option></select></label>
+        <label><input type="checkbox" id="merge-header" checked> 第一行是表头</label>
+        <label><input type="checkbox" id="merge-source" checked> 加「来源文件」列</label>
+        <button class="btn" id="merge-go" disabled>合并并下载</button>
+      </div>
+      <p class="err" id="merge-err"></p>
+    </div>
+  </div>
+
+  <section class="doc">
+    <h2>怎么用</h2>
+    <ul>
+      <li><strong>按列值拆</strong>：比如全校成绩表按「班级」列拆，每个班一份文件；部门、地区同理。空值会单独归为一份。</li>
+      <li><strong>按行数拆</strong>：大表每 N 行一份，每份都自动带表头。</li>
+      <li><strong>合并</strong>：多张表按表头名称对齐（列顺序不同没关系），某张表缺的列自动留空；可加「来源文件」列方便溯源。XLSX 有多个工作表时，合并会取每个文件的全部工作表。</li>
+    </ul>
+    <h2>隐私</h2>
+    <p>所有处理都在你的浏览器里完成，文件不会上传到任何服务器。断网后页面也能继续用（前提是页面已打开）。</p>
+    <h2>已知限制</h2>
+    <ul>
+      <li>不支持旧版 .xls 格式，请先另存为 .xlsx 或 CSV。</li>
+      <li>日期单元格按原始数值读取，可能显示为数字（如 45292），建议先在 Excel 里把日期列转成文本。</li>
+      <li>公式单元格取文件里保存的计算结果，不会重新计算。</li>
+      <li>纯数字（无前导零）导出 XLSX 时写为数值，可直接求和；带前导零的编号（如 001）保持文本。</li>
+    </ul>
+    <h2>关于作者</h2>
+    <p>作者是一名高二在读学生，负责提需求与验收；这个工具主要由 AI（Muse）协助完成，在此致谢。文案亦由 Muse 撰写，内容属实。</p>
+    <p>同系列工具：<a href="https://ka-ggg.github.io/table-cleaner/">表格清洗小工具 table-cleaner</a>（去重、填空、格式统一等清洗功能）· 源码：<a href="https://github.com/ka-ggg/table-split-merge">GitHub</a></p>
+  </section>
+
+  <footer>表格拆分/合并工具 · 本地处理，文件不上传</footer>
+</div>
+
+<script src="core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.TableCore;
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  // 页签
+  function tab(which) {
+    $('tab-split').classList.toggle('on', which === 'split');
+    $('tab-merge').classList.toggle('on', which === 'merge');
+    $('pane-split').classList.toggle('hidden', which !== 'split');
+    $('pane-merge').classList.toggle('hidden', which !== 'merge');
+  }
+  $('tab-split').onclick = function () { tab('split'); };
+  $('tab-merge').onclick = function () { tab('merge'); };
+
+  // 读文件 -> [{name, rows}]（CSV 一张表，XLSX 全部工作表）
+  async function readFile(file) {
+    var buf = new Uint8Array(await file.arrayBuffer());
+    if (/\.xlsx$/i.test(file.name)) return C.xlsxRead(buf);
+    var text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) { text = new TextDecoder('gbk').decode(buf); }
+    return [{ name: file.name.replace(/\.[^.]+$/, ''), rows: C.parseCSV(text) }];
+  }
+  function previewHTML(rows, limit) {
+    if (!rows.length) return '<p class="info">（空表）</p>';
+    var head = rows[0], body = rows.slice(1, 1 + (limit || 8));
+    var h = '<table><tr>' + head.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>';
+    body.forEach(function (r) {
+      h += '<tr>' + head.map(function (_, i) { return '<td>' + esc(r[i] == null ? '' : r[i]) + '</td>'; }).join('') + '</tr>';
+    });
+    return h + '</table>';
+  }
+  function download(name, bytes, mime) {
+    var url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    var a = document.createElement('a');
+    a.href = url; a.download = name; a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  function safeName(s) { return String(s).replace(/[\\/:*?"<>|]/g, '_').slice(0, 60) || '未命名'; }
+  function bindDrop(dropId, inputId, handler) {
+    var drop = $(dropId), input = $(inputId);
+    drop.onclick = function () { input.click(); };
+    input.onchange = function () { if (input.files.length) handler(Array.from(input.files)); };
+    drop.ondragover = function (e) { e.preventDefault(); drop.classList.add('over'); };
+    drop.ondragleave = function () { drop.classList.remove('over'); };
+    drop.ondrop = function (e) {
+      e.preventDefault(); drop.classList.remove('over');
+      if (e.dataTransfer.files.length) handler(Array.from(e.dataTransfer.files));
+    };
+  }
+
+  /* ---------- 拆分 ---------- */
+  var splitSheets = null, splitBase = '表格';
+  function splitCurrentRows() {
+    if (!splitSheets) return null;
+    var i = parseInt($('split-sheet').value || '0', 10);
+    return splitSheets[i] ? splitSheets[i].rows : null;
+  }
+  function refreshSplit() {
+    var rows = splitCurrentRows();
+    $('split-err').textContent = '';
+    $('split-parts').innerHTML = '';
+    if (!rows || !rows.length) { $('split-go').disabled = true; $('split-preview').innerHTML = ''; return; }
+    var table = C.normalize(rows, $('split-header').checked);
+    $('split-info').textContent = splitBase + '：' + table.body.length + ' 行数据 × ' + table.header.length + ' 列';
+    $('split-preview').innerHTML = previewHTML([table.header].concat(table.body));
+    var colSel = $('split-col'), prev = colSel.value;
+    colSel.innerHTML = table.header.map(function (h, i) {
+      return '<option value="' + i + '">' + esc(h) + '</option>';
+    }).join('');
+    if (prev && table.header[prev] !== undefined) colSel.value = prev;
+    $('split-go').disabled = table.body.length === 0;
+  }
+  async function loadSplit(files) {
+    try {
+      splitBase = files[0].name.replace(/\.[^.]+$/, '');
+      splitSheets = await readFile(files[0]);
+      var sel = $('split-sheet');
+      sel.innerHTML = splitSheets.map(function (s, i) {
+        return '<option value="' + i + '">' + esc(s.name) + '（' + Math.max(0, s.rows.length - 1) + ' 行）</option>';
+      }).join('');
+      $('split-sheet-row').classList.toggle('hidden', splitSheets.length < 2);
+      refreshSplit();
+    } catch (e) { $('split-err').textContent = '读取失败：' + e.message; }
+  }
+  bindDrop('split-drop', 'split-file', loadSplit);
+  $('split-sheet').onchange = refreshSplit;
+  $('split-header').onchange = refreshSplit;
+  $('split-sample').onclick = function () {
+    splitBase = '示例成绩表';
+    splitSheets = [{ name: '成绩', rows: [
+      ['姓名', '班级', '语文', '数学'],
+      ['张三', '一班', '88', '95'], ['李四', '二班', '76', '82'],
+      ['王五', '一班', '91', '89'], ['赵六', '二班', '84', '77'], ['钱七', '一班', '79', '93']
+    ]}];
+    $('split-sheet').innerHTML = '<option value="0">成绩</option>';
+    $('split-sheet-row').classList.add('hidden');
+    document.querySelector('input[name=split-mode][value=col]').checked = true;
+    refreshSplit();
+    $('split-col').value = '1';
+  };
+  $('split-go').onclick = function () {
+    try {
+      var rows = splitCurrentRows();
+      var table = C.normalize(rows, $('split-header').checked);
+      var mode = document.querySelector('input[name=split-mode]:checked').value;
+      var parts = mode === 'rows'
+        ? C.splitByRows(table, parseInt($('split-n').value, 10))
+        : C.splitByColumn(table, parseInt($('split-col').value, 10));
+      var fmt = $('split-fmt').value, enc = new TextEncoder();
+      var files = parts.map(function (p) {
+        return {
+          name: safeName(splitBase + '_' + p.name) + '.' + fmt,
+          data: fmt === 'csv' ? enc.encode(C.toCSV(p.rows)) : C.xlsxWrite(p.rows, p.name)
+        };
+      });
+      download(safeName(splitBase) + '_拆分结果.zip', C.zipStore(files), 'application/zip');
+      $('split-info').textContent = '已拆成 ' + parts.length + ' 份并打包下载；也可以单独下载：';
+      $('split-parts').innerHTML = '';
+      files.forEach(function (f) {
+        var b = document.createElement('button');
+        b.className = 'btn ghost small'; b.textContent = f.name;
+        b.onclick = function () { download(f.name, f.data, 'application/octet-stream'); };
+        $('split-parts').appendChild(b);
+      });
+    } catch (e) { $('split-err').textContent = '拆分失败：' + e.message; }
+  };
+
+  /* ---------- 合并 ---------- */
+  var mergeTables = null; // [{header, body, source}]
+  function refreshMerge() {
+    $('merge-err').textContent = '';
+    if (!mergeTables || !mergeTables.length) { $('merge-go').disabled = true; return; }
+    var merged = C.mergeTables(mergeTables, $('merge-source').checked);
+    var total = mergeTables.reduce(function (s, t) { return s + t.body.length; }, 0);
+    $('merge-info').textContent = mergeTables.length + ' 张表，共 ' + total + ' 行 → 合并后 ' + merged.header.length + ' 列';
+    $('merge-preview').innerHTML = previewHTML([merged.header].concat(merged.body));
+    $('merge-go').disabled = total === 0;
+  }
+  async function loadMerge(files) {
+    try {
+      mergeTables = [];
+      var names = [];
+      for (var i = 0; i < files.length; i++) {
+        var sheets = await readFile(files[i]);
+        sheets.forEach(function (s) {
+          var t = C.normalize(s.rows, $('merge-header').checked);
+          mergeTables.push({ header: t.header, body: t.body, source: files[i].name + (sheets.length > 1 ? ' / ' + s.name : '') });
+          names.push(files[i].name + (sheets.length > 1 ? '（' + s.name + '）' : '') + '：' + t.body.length + ' 行');
+        });
+      }
+      $('merge-list').innerHTML = names.map(esc).join('<br>');
+      refreshMerge();
+    } catch (e) { $('merge-err').textContent = '读取失败：' + e.message; }
+  }
+  bindDrop('merge-drop', 'merge-file', loadMerge);
+  $('merge-source').onchange = refreshMerge;
+  $('merge-header').onchange = function () {
+    $('merge-err').textContent = mergeTables ? '表头设置已更改，请重新选择文件以生效。' : '';
+  };
+  $('merge-sample').onclick = function () {
+    mergeTables = [
+      { header: ['姓名', '班级', '语文'], body: [['张三', '一班', '88'], ['王五', '一班', '91']], source: '一班.csv' },
+      { header: ['班级', '姓名', '数学'], body: [['二班', '李四', '82'], ['二班', '赵六', '77']], source: '二班.csv' }
+    ];
+    $('merge-list').innerHTML = '一班.csv：2 行<br>二班.csv：2 行（列顺序不同，合并时自动对齐）';
+    refreshMerge();
+  };
+  $('merge-go').onclick = function () {
+    try {
+      var merged = C.mergeTables(mergeTables, $('merge-source').checked);
+      var rows = [merged.header].concat(merged.body);
+      if ($('merge-fmt').value === 'csv') {
+        download('合并结果.csv', new TextEncoder().encode(C.toCSV(rows)), 'text/csv');
+      } else {
+        download('合并结果.xlsx', C.xlsxWrite(rows, '合并结果'),
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      }
+    } catch (e) { $('merge-err').textContent = '合并失败：' + e.message; }
+  };
+})();
+</script>
+</body>
+</html>
