@@ -35,3 +35,9 @@ node tests/core.test.js
 ## License
 
 MIT
+
+## 同系列微工具
+
+- [表格清洗](https://ka-ggg.github.io/table-cleaner/)
+- [证件照换底色](https://ka-ggg.github.io/id-photo-bg/)
+- [图片压缩/格式转换](https://ka-ggg.github.io/image-compress/)
