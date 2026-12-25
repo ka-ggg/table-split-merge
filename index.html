@@ -4,42 +4,88 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>表格拆分/合并工具 — 在线免费，文件不上传</title>
-<meta name="description" content="免费在线表格拆分与合并：按行数拆、按班级/部门等列值拆，多张 CSV/XLSX 按表头对齐合并。纯浏览器本地处理，文件不上传服务器。">
+<meta name="description" content="免费在线表格拆分与合并：按行数拆、按班级/部门等列值拆，多张 CSV/XLSX 按表头对齐合并。支持 XLSX 日期自动转为 ISO、合并去重、列差异报告与多表预览。纯浏览器本地处理，文件不上传服务器。">
 <style>
-  :root{--ink:#1a1a1a;--muted:#666;--line:#e3e3e3;--accent:#1668dc;--bg:#fafafa;--card:#fff}
+  :root{--ink:#1a1a1a;--muted:#666;--line:#e3e3e3;--accent:#1668dc;--bg:#fafafa;--card:#fff;--warn:#fff8db;--warn-line:#e6c65c}
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
-  .wrap{max-width:880px;margin:0 auto;padding:24px 16px 64px}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 64px}
   header{text-align:center;padding:32px 0 8px}
   h1{font-size:28px;margin:0 0 8px}
   .sub{color:var(--muted);margin:0}
   .badge{display:inline-block;margin-top:12px;padding:2px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted);background:var(--card)}
-  .tabs{display:flex;gap:8px;justify-content:center;margin:28px 0 16px}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:28px 0 16px}
   .tabs button{font-size:16px;padding:8px 28px;border:1px solid var(--line);background:var(--card);border-radius:999px;cursor:pointer}
   .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
   .drop{border:2px dashed var(--line);border-radius:12px;padding:36px 16px;text-align:center;color:var(--muted);cursor:pointer}
   .drop.over{border-color:var(--accent);color:var(--accent)}
-  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
   label{font-size:14px}
-  select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+  .row label{max-width:100%}
+  select,input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:14px;max-width:100%}
   input[type=number]{width:90px}
-  .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 20px;font-size:15px;cursor:pointer}
+  .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 20px;font-size:15px;cursor:pointer;max-width:100%}
   .btn:disabled{background:#bbb;cursor:not-allowed}
   .btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
   .btn.small{padding:4px 12px;font-size:13px}
-  table{border-collapse:collapse;width:100%;font-size:13px;display:block;overflow:auto;max-height:300px}
-  th,td{border:1px solid var(--line);padding:4px 8px;white-space:nowrap;text-align:left}
-  th{background:#f3f3f3}
   .info{color:var(--muted);font-size:14px}
-  .err{color:#c0392b;font-size:14px}
+  .err{color:#c0392b;font-size:14px;margin:8px 0 0}
+  .err:empty{display:none}
+  .subhead{font-size:14px;font-weight:600;margin:16px 0 4px}
+  .table-wrap{width:100%;max-width:100%;overflow:auto;max-height:360px;border:1px solid var(--line);border-radius:8px;margin:8px 0;background:#fff;-webkit-overflow-scrolling:touch}
+  .table-wrap table{border-collapse:collapse;width:max-content;min-width:100%;font-size:13px}
+  .table-wrap th,.table-wrap td{border:1px solid var(--line);padding:4px 8px;white-space:nowrap;text-align:left}
+  .table-wrap thead th{position:sticky;top:0;z-index:1;background:#f3f3f3}
+  .cell-warn{background:var(--warn)!important;box-shadow:inset 0 0 0 1px var(--warn-line)}
+  .warnbox{background:var(--warn);border:1px solid var(--warn-line);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13px;line-height:1.6}
+  .warnbox ul{margin:4px 0 0;padding-left:20px}
+  .warnbox li{overflow-wrap:anywhere}
+  .warnbox code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;background:rgba(255,255,255,.55);padding:0 3px;border-radius:3px;overflow-wrap:anywhere}
+  .warn-title{font-weight:600;color:#7a5a00}
+  .plan-title{font-size:14px;font-weight:600;margin:12px 0 4px}
+  .plan-list{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .plan-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;padding:6px 10px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.5}
+  .plan-list li:last-child{border-bottom:0}
+  .plan-file{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;overflow-wrap:anywhere;word-break:break-all}
+  .plan-meta{color:var(--muted);white-space:nowrap}
+  .report{border:1px solid #d6e2f8;background:#f6f9ff;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:13px;line-height:1.7}
+  .report-title{font-weight:600;color:#1f4e9c;margin-bottom:2px}
+  .report-row,.report-tables li{overflow-wrap:anywhere}
+  .report-tables{margin:4px 0 0;padding-left:20px}
+  .sheet-card{border:1px solid var(--line);border-radius:8px;margin:8px 0;background:#fff}
+  .sheet-card summary{cursor:pointer;padding:8px 12px;font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+  .sheet-card summary::marker{color:var(--muted)}
+  .sheet-card .card-body{padding:0 12px 10px}
+  .sheet-card .warnbox{margin:6px 0 0}
+  .cols{margin:4px 0 6px;font-size:13px;line-height:1.8}
+  .cols-label{color:var(--muted);margin-right:4px}
+  .col-chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 8px;margin:2px 4px 2px 0;font-size:12px;background:#fafafa;max-width:100%;overflow-wrap:anywhere}
+  .col-chip.missing{border-color:#ffa39e;background:#fff1f0;color:#a8071a}
+  .col-chip.unique{border-color:#b7eb8f;background:#f6ffed;color:#237804}
+  .diff{margin:2px 0 6px;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
   .parts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-  .hidden{display:none}
+  .parts .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+  .hidden{display:none!important}
   section.doc{margin-top:40px}
   section.doc h2{font-size:19px;border-bottom:1px solid var(--line);padding-bottom:6px}
   section.doc p,section.doc li{color:#333;font-size:15px}
   footer{margin-top:48px;text-align:center;color:var(--muted);font-size:13px}
   a{color:var(--accent)}
+  @media (max-width:560px){
+    .wrap{padding:16px 12px 48px}
+    header{padding-top:20px}
+    h1{font-size:24px}
+    .tabs{margin:20px 0 12px}
+    .tabs button{padding:8px 18px;font-size:15px}
+    .card{padding:14px}
+    .drop{padding:24px 12px}
+    .row{gap:8px}
+    .btn{padding:9px 14px}
+    .plan-list li{display:block}
+    .plan-meta{display:block}
+    section.doc h2{font-size:18px}
+  }
 </style>
 </head>
 <body>
@@ -68,6 +114,7 @@
         <label>工作表 <select id="split-sheet"></select></label>
       </div>
       <div id="split-preview"></div>
+      <div class="warnbox hidden" id="split-warn"></div>
       <div class="row">
         <label><input type="radio" name="split-mode" value="rows" checked> 按行数拆，每份
           <input type="number" id="split-n" value="100" min="1"> 行</label>
@@ -78,6 +125,12 @@
         <label>输出格式
           <select id="split-fmt"><option value="xlsx">XLSX</option><option value="csv">CSV</option></select></label>
         <label><input type="checkbox" id="split-header" checked> 第一行是表头</label>
+      </div>
+      <div id="split-plan-wrap" class="hidden">
+        <div class="plan-title">将生成的文件</div>
+        <ul class="plan-list" id="split-plan"></ul>
+      </div>
+      <div class="row">
         <button class="btn" id="split-go" disabled>拆分并打包下载 ZIP</button>
       </div>
       <p class="err" id="split-err"></p>
@@ -94,13 +147,19 @@
         <button class="btn ghost small" id="merge-sample">用示例数据</button>
         <span class="info" id="merge-info"></span>
       </div>
-      <div id="merge-list" class="info"></div>
+      <div id="merge-list"></div>
+      <div class="subhead" id="merge-preview-head" hidden>合并结果预览（前 20 行）</div>
       <div id="merge-preview"></div>
+      <div class="warnbox hidden" id="merge-warn"></div>
+      <div class="report" id="merge-report" hidden></div>
       <div class="row">
         <label>输出格式
           <select id="merge-fmt"><option value="xlsx">XLSX</option><option value="csv">CSV</option></select></label>
         <label><input type="checkbox" id="merge-header" checked> 第一行是表头</label>
         <label><input type="checkbox" id="merge-source" checked> 加「来源文件」列</label>
+        <label><input type="checkbox" id="merge-dedupe"> 去重（整行相同只留第一条，不含来源列）</label>
+      </div>
+      <div class="row">
         <button class="btn" id="merge-go" disabled>合并并下载</button>
       </div>
       <p class="err" id="merge-err"></p>
@@ -108,9 +167,11 @@
   </div>
 
   <div id="done-card" hidden style="border:1px solid #c9d8f5;background:#eff5ff;border-radius:12px;padding:14px 16px;margin-top:16px;font-size:14px;line-height:1.7">
-    <strong>下载好了。</strong>表里还有空值、重复行要处理？同系列的
-    <a href="https://ka-ggg.github.io/table-cleaner/?utm_source=table-split-merge&utm_medium=done">表格清洗小工具</a>
-    可以检查空值、重复行和可疑格式。
+    <div id="done-summary" style="font-weight:600"></div>
+    <div>表里还有空值、重复行要处理？同系列的
+      <a href="https://ka-ggg.github.io/table-cleaner/?utm_source=table-split-merge&utm_medium=done">表格清洗小工具</a>
+      可以检查空值、重复行和可疑格式。
+    </div>
   </div>
 
   <section class="doc">
@@ -118,23 +179,28 @@
     <ul>
       <li><strong>按列值拆</strong>：比如全校成绩表按「班级」列拆，每个班一份文件；部门、地区同理。空值会单独归为一份。</li>
       <li><strong>按行数拆</strong>：大表每 N 行一份，每份都自动带表头。</li>
-      <li><strong>合并</strong>：多张表按表头名称对齐（列顺序不同没关系），某张表缺的列自动留空；可加「来源文件」列方便溯源。XLSX 有多个工作表时，合并会取每个文件的全部工作表。</li>
+      <li><strong>拆分前列清单</strong>：先列出每份文件名和行数；文件名里的非法字符会换成 <code>_</code>，重名自动加 <code>_2</code>、<code>_3</code>，ZIP 里不会互相覆盖。</li>
+      <li><strong>合并</strong>：多张表按表头名称对齐（列顺序不同没关系），某张表缺的列自动留空；可加「来源文件」列方便溯源。勾选「去重」时整行相同只留第一条（按对齐后的数据列比较，不含来源列）。</li>
+      <li><strong>多表预览</strong>：合并前可展开每个输入文件/工作表，看前 10 行、行数、列清单，以及它缺哪些列、哪些列是别的表没有的；合并结果可先看前 20 行。XLSX 多个工作表会全部参与合并。</li>
+      <li><strong>日期显示</strong>：XLSX 里带日期格式的数值单元格会自动显示为 <code>YYYY-MM-DD</code> 或 <code>YYYY-MM-DD HH:MM</code>（秒非零才显示秒）。CSV 里的文本日期不会被改写；像 <code>03/04/2026</code> 这种月/日可互换的文本会标黄并提示列名与行号，请自己确认含义。</li>
     </ul>
     <h2>隐私</h2>
-    <p>纯前端本地处理：所有处理都在你的浏览器里完成，文件不会上传到任何服务器，页面也不加载第三方统计脚本。关掉页面，数据即消失。断网后页面也能继续用（前提是页面已打开）。注：同系列的表格清洗在线版不同，文件会上传到服务器内存中处理。</p>
+    <p>纯前端本地处理：所有处理都在你的浏览器里完成，文件不会上传到任何服务器，页面默认不加载第三方统计脚本（统计开关默认关闭，见仓库 ANALYTICS.md）。关掉页面，数据即消失。断网后页面也能继续用（前提是页面已打开）。上次选择的输出格式只存在浏览器本地（localStorage），清理站点数据即可删除。注：同系列的表格清洗在线版不同，文件会上传到服务器内存中处理。</p>
     <h2>已知限制</h2>
     <ul>
       <li>不支持旧版 .xls 格式，请先另存为 .xlsx 或 CSV。</li>
-      <li>日期单元格按原始数值读取，可能显示为数字（如 45292），建议先在 Excel 里把日期列转成文本。</li>
-      <li>公式单元格取文件里保存的计算结果，不会重新计算。</li>
+      <li>只有 XLSX 中带日期格式的数值单元格会自动转换成 ISO 文本；CSV 文本日期保持原值。月/日可互换的文本只提示、不猜测；年在前（如 <code>2026/1/5</code>）按原样保留，不规范化。</li>
+      <li>日期和时间显示由单元格数字格式决定：仅日期格式显示 <code>YYYY-MM-DD</code>；含时间的格式补 <code>HH:MM</code>（秒为 0 时省略秒）；纯时间格式只显示时间。1900 闰年系统与 1904 日期系统均按 Excel 语义处理（序列号 60 显示为 1900-02-29）。</li>
+      <li>公式单元格取文件里保存的计算结果，不会重新计算；日期格式的公式结果同样按保存值转换。</li>
       <li>纯数字（无前导零）导出 XLSX 时写为数值，可直接求和；带前导零的编号（如 001）保持文本。</li>
+      <li>不做规则保存/导入，只在本机记住上次选择的输出格式。</li>
     </ul>
     <h2>关于作者</h2>
     <p>作者是一名高二在读学生，负责提需求与验收；这个工具主要由 AI（Muse）协助完成，在此致谢。文案亦由 Muse 撰写，内容属实。</p>
     <p>同系列工具：<a href="https://ka-ggg.github.io/table-cleaner/?utm_source=table-split-merge&utm_medium=about">表格清洗小工具 table-cleaner</a>（去重、填空、格式统一等清洗功能）· 源码：<a href="https://github.com/ka-ggg/table-split-merge">GitHub</a></p>
   </section>
 
-  <footer>表格拆分/合并工具 · 本地处理，文件不上传<br>同系列微工具：<a href="https://ka-ggg.github.io/table-cleaner/?utm_source=table-split-merge&utm_medium=footer">表格清洗</a> · <a href="https://ka-ggg.github.io/id-photo-bg/?utm_source=table-split-merge&utm_medium=footer">证件照换底色</a> · <a href="https://ka-ggg.github.io/image-compress/?utm_source=table-split-merge&utm_medium=footer">图片压缩/格式转换</a></footer>
+  <footer>表格拆分/合并工具 · 本地处理，文件不上传<br>同系列微工具：<a href="https://ka-ggg.github.io/table-cleaner/?utm_source=table-split-merge&utm_medium=footer">表格清洗</a> · <a href="https://ka-ggg.github.io/id-photo-bg/?utm_source=table-split-merge&utm_medium=footer">证件照换底色</a> · <a href="https://ka-ggg.github.io/image-compress/?utm_source=table-split-merge&utm_medium=footer">图片压缩/格式转换</a> · <a href="https://ka-ggg.github.io/image-watermark/?utm_source=table-split-merge&utm_medium=footer">图片批量加水印</a></footer>
 </div>
 
 <script src="core.js"></script>
@@ -143,7 +209,9 @@
   'use strict';
   var C = window.TableCore;
   function $(id) { return document.getElementById(id); }
-  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
   // 页签
   function tab(which) {
@@ -158,28 +226,74 @@
   // 读文件 -> [{name, rows}]（CSV 一张表，XLSX 全部工作表）
   async function readFile(file) {
     var buf = new Uint8Array(await file.arrayBuffer());
-    if (/\.xlsx$/i.test(file.name)) return C.xlsxRead(buf);
+    if (/\.xls$/i.test(file.name)) {
+      throw new Error('不支持旧版 .xls 文件，请先在 Excel 里另存为 .xlsx 或导出为 CSV 再上传。');
+    }
+    if (/\.xlsx$/i.test(file.name)) {
+      try {
+        return await C.xlsxRead(buf);
+      } catch (e) {
+        throw new Error('无法读取「' + file.name + '」：文件可能损坏，或不是有效的 XLSX。可以先用 Excel 另存为 .xlsx 或导出成 CSV 再试。');
+      }
+    }
     var text;
     try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
     catch (e) { text = new TextDecoder('gbk').decode(buf); }
-    return [{ name: file.name.replace(/\.[^.]+$/, ''), rows: C.parseCSV(text) }];
+    return [{ name: file.name.replace(/\.[^.]+$/, '') || file.name, rows: C.parseCSV(text) }];
   }
-  function previewHTML(rows, limit) {
-    if (!rows.length) return '<p class="info">（空表）</p>';
-    var head = rows[0], body = rows.slice(1, 1 + (limit || 8));
-    var h = '<table><tr>' + head.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>';
-    body.forEach(function (r) {
-      h += '<tr>' + head.map(function (_, i) { return '<td>' + esc(r[i] == null ? '' : r[i]) + '</td>'; }).join('') + '</tr>';
+
+  // 预览表：20 行封顶、滚动容器、表头吸顶；warnings 对应单元格标黄
+  function previewHTML(table, options) {
+    options = options || {};
+    var limit = options.limit || 20;
+    var warnings = options.warnings || [];
+    var warn = {};
+    warnings.forEach(function (w) { warn[w.row + ':' + w.col] = true; });
+    if (!table || !table.header || !table.header.length) return '<p class="info">（空表，没有可显示的列）</p>';
+    var h = '<div class="table-wrap"><table><thead><tr>';
+    table.header.forEach(function (c) { h += '<th>' + esc(c) + '</th>'; });
+    h += '</tr></thead><tbody>';
+    var body = (table.body || []).slice(0, limit);
+    body.forEach(function (r, ri) {
+      h += '<tr>';
+      table.header.forEach(function (_, ci) {
+        var cls = warn[(ri + 1) + ':' + ci] ? ' class="cell-warn" title="月/日顺序不明确，已保持原值"' : '';
+        h += '<td' + cls + '>' + esc(r && r[ci] != null ? r[ci] : '') + '</td>';
+      });
+      h += '</tr>';
     });
-    return h + '</table>';
+    h += '</tbody></table></div>';
+    if (!table.body || !table.body.length) h += '<p class="info">（只有表头，没有数据行）</p>';
+    else if (table.body.length > limit) h += '<p class="info">仅预览前 ' + limit + ' 行，共 ' + table.body.length + ' 行数据。</p>';
+    return h;
   }
+
+  function warningsHTML(list, title) {
+    if (!list || !list.length) return '';
+    var shown = list.slice(0, 20);
+    var h = '<div class="warn-title">' + esc(title || '疑似歧义日期（未改原值）') + '</div><ul>';
+    shown.forEach(function (w) {
+      h += '<li>「' + esc(w.column) + '」第 ' + w.row + ' 行数据：<code>' + esc(w.value) +
+        '</code>（月/日顺序不明确，请确认）</li>';
+    });
+    if (list.length > shown.length) h += '<li>……还有 ' + (list.length - shown.length) + ' 处</li>';
+    return h + '</ul>';
+  }
+
+  function setWarn(id, list, title) {
+    var el = $(id);
+    if (!list || !list.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    el.innerHTML = warningsHTML(list, title);
+    el.classList.remove('hidden');
+  }
+
   function download(name, bytes, mime) {
     var url = URL.createObjectURL(new Blob([bytes], { type: mime }));
     var a = document.createElement('a');
     a.href = url; a.download = name; a.click();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
-  function safeName(s) { return String(s).replace(/[\\/:*?"<>|]/g, '_').slice(0, 60) || '未命名'; }
+
   function bindDrop(dropId, inputId, handler) {
     var drop = $(dropId), input = $(inputId);
     drop.onclick = function () { input.click(); };
@@ -192,43 +306,135 @@
     };
   }
 
+  function hideDone() { $('done-card').hidden = true; }
+  function showDone(text) {
+    $('done-summary').textContent = text;
+    $('done-card').hidden = false;
+    if ($('done-card').scrollIntoView) $('done-card').scrollIntoView({ block: 'nearest' });
+  }
+
+  // 记住上次输出格式（仅本地 localStorage，极小便利，不做规则库）
+  function loadPref(key) {
+    try { return window.localStorage.getItem(key) || ''; } catch (e) { return ''; }
+  }
+  function savePref(key, value) {
+    try { window.localStorage.setItem(key, value); } catch (e) { /* 隐私模式等忽略 */ }
+  }
+
   /* ---------- 拆分 ---------- */
   var splitSheets = null, splitBase = '表格';
+
   function splitCurrentRows() {
     if (!splitSheets) return null;
     var i = parseInt($('split-sheet').value || '0', 10);
     return splitSheets[i] ? splitSheets[i].rows : null;
   }
+
+  function updateSplitSheetLabels() {
+    if (!splitSheets || !splitSheets.length) return;
+    var sel = $('split-sheet'), cur = sel.value;
+    var hasHeader = $('split-header').checked;
+    sel.innerHTML = splitSheets.map(function (s, i) {
+      var n = Math.max(0, s.rows.length - (hasHeader ? 1 : 0));
+      return '<option value="' + i + '">' + esc(s.name) + '（' + n + ' 行）</option>';
+    }).join('');
+    if (cur && splitSheets[parseInt(cur, 10)]) sel.value = cur;
+  }
+
+  function currentSplitPlan(table) {
+    var mode = document.querySelector('input[name=split-mode]:checked').value;
+    return C.splitPlan(table, mode, {
+      rowsPerFile: parseInt($('split-n').value, 10),
+      colIndex: parseInt($('split-col').value, 10) || 0,
+      format: $('split-fmt').value,
+      baseName: splitBase
+    });
+  }
+
   function refreshSplit() {
-    var rows = splitCurrentRows();
     $('split-err').textContent = '';
     $('split-parts').innerHTML = '';
-    if (!rows || !rows.length) { $('split-go').disabled = true; $('split-preview').innerHTML = ''; return; }
+    hideDone();
+    var planWrap = $('split-plan-wrap'), planEl = $('split-plan');
+    planEl.innerHTML = '';
+    planWrap.classList.add('hidden');
+    if (splitSheets) updateSplitSheetLabels();
+    var rows = splitCurrentRows();
+    if (!rows || !rows.length) {
+      $('split-info').textContent = splitSheets ? splitBase + '：空表（没有可读取的数据）' : '';
+      $('split-preview').innerHTML = splitSheets ? '<p class="info">（空表：没有可预览的数据）</p>' : '';
+      setWarn('split-warn', []);
+      $('split-go').disabled = true;
+      return;
+    }
     var table = C.normalize(rows, $('split-header').checked);
-    $('split-info').textContent = splitBase + '：' + table.body.length + ' 行数据 × ' + table.header.length + ' 列';
-    $('split-preview').innerHTML = previewHTML([table.header].concat(table.body));
+    if (!table.header.length) {
+      $('split-info').textContent = splitBase + '：没有可识别的列';
+      $('split-preview').innerHTML = '<p class="info">（没有可识别的列）</p>';
+      setWarn('split-warn', []);
+      $('split-go').disabled = true;
+      return;
+    }
     var colSel = $('split-col'), prev = colSel.value;
     colSel.innerHTML = table.header.map(function (h, i) {
       return '<option value="' + i + '">' + esc(h) + '</option>';
     }).join('');
-    if (prev && table.header[prev] !== undefined) colSel.value = prev;
-    $('split-go').disabled = table.body.length === 0;
+    if (prev !== '' && table.header[prev] !== undefined) colSel.value = prev;
+    else colSel.value = '0';
+
+    var warnings = C.detectAmbiguousDates(table);
+    $('split-info').textContent = splitBase + '：' + table.body.length + ' 行数据 × ' + table.header.length + ' 列';
+    $('split-preview').innerHTML = previewHTML(table, { limit: 20, warnings: warnings });
+    setWarn('split-warn', warnings);
+
+    if (!table.body.length) {
+      $('split-go').disabled = true;
+      return;
+    }
+    var plan = currentSplitPlan(table);
+    var shown = plan.slice(0, 200);
+    planEl.innerHTML = shown.map(function (p) {
+      return '<li><span class="plan-file">' + esc(p.name) + '</span><span class="plan-meta">' +
+        p.dataRows + ' 行数据（含表头 ' + p.rows.length + ' 行）</span></li>';
+    }).join('') + (plan.length > shown.length
+      ? '<li><span class="info">只列出前 200 份，实际共 ' + plan.length + ' 份文件</span></li>' : '');
+    planWrap.classList.remove('hidden');
+    $('split-go').disabled = false;
   }
+
   async function loadSplit(files) {
     try {
-      splitBase = files[0].name.replace(/\.[^.]+$/, '');
+      splitBase = files[0].name.replace(/\.[^.]+$/, '') || files[0].name;
       splitSheets = await readFile(files[0]);
-      var sel = $('split-sheet');
-      sel.innerHTML = splitSheets.map(function (s, i) {
-        return '<option value="' + i + '">' + esc(s.name) + '（' + Math.max(0, s.rows.length - 1) + ' 行）</option>';
-      }).join('');
+      $('split-sheet').innerHTML = '';
       $('split-sheet-row').classList.toggle('hidden', splitSheets.length < 2);
       refreshSplit();
-    } catch (e) { $('split-err').textContent = '读取失败：' + e.message; }
+    } catch (e) {
+      splitSheets = null;
+      $('split-sheet').innerHTML = '';
+      $('split-sheet-row').classList.add('hidden');
+      $('split-preview').innerHTML = '';
+      $('split-parts').innerHTML = '';
+      $('split-info').textContent = '';
+      $('split-plan-wrap').classList.add('hidden');
+      $('split-plan').innerHTML = '';
+      setWarn('split-warn', []);
+      $('split-go').disabled = true;
+      hideDone();
+      $('split-err').textContent = e.message || '读取失败，请重试。';
+    }
   }
+
   bindDrop('split-drop', 'split-file', loadSplit);
   $('split-sheet').onchange = refreshSplit;
   $('split-header').onchange = refreshSplit;
+  $('split-n').oninput = refreshSplit;
+  $('split-col').onchange = refreshSplit;
+  $('split-fmt').onchange = function () { savePref('tsm.splitFmt', this.value); refreshSplit(); };
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=split-mode]'), function (r) {
+    r.onchange = refreshSplit;
+  });
+
   $('split-sample').onclick = function () {
     splitBase = '示例成绩表';
     splitSheets = [{ name: '成绩', rows: [
@@ -236,30 +442,29 @@
       ['张三', '一班', '88', '95'], ['李四', '二班', '76', '82'],
       ['王五', '一班', '91', '89'], ['赵六', '二班', '84', '77'], ['钱七', '一班', '79', '93']
     ]}];
-    $('split-sheet').innerHTML = '<option value="0">成绩</option>';
     $('split-sheet-row').classList.add('hidden');
     document.querySelector('input[name=split-mode][value=col]').checked = true;
     refreshSplit();
     $('split-col').value = '1';
+    refreshSplit();
   };
+
   $('split-go').onclick = function () {
     try {
       var rows = splitCurrentRows();
+      if (!rows || !rows.length) return;
       var table = C.normalize(rows, $('split-header').checked);
-      var mode = document.querySelector('input[name=split-mode]:checked').value;
-      var parts = mode === 'rows'
-        ? C.splitByRows(table, parseInt($('split-n').value, 10))
-        : C.splitByColumn(table, parseInt($('split-col').value, 10));
+      if (!table.header.length || !table.body.length) return;
+      var plan = currentSplitPlan(table);
       var fmt = $('split-fmt').value, enc = new TextEncoder();
-      var files = parts.map(function (p) {
+      var files = plan.map(function (p) {
         return {
-          name: safeName(splitBase + '_' + p.name) + '.' + fmt,
-          data: fmt === 'csv' ? enc.encode(C.toCSV(p.rows)) : C.xlsxWrite(p.rows, p.name)
+          name: p.name,
+          data: fmt === 'csv' ? enc.encode(C.toCSV(p.rows)) : C.xlsxWrite(p.rows, p.title)
         };
       });
-      download(safeName(splitBase) + '_拆分结果.zip', C.zipStore(files), 'application/zip');
-      $('split-info').textContent = '已拆成 ' + parts.length + ' 份并打包下载；也可以单独下载：';
-      $('done-card').hidden = false;
+      download(C.safeFileName(splitBase) + '_拆分结果.zip', C.zipStore(files), 'application/zip');
+      $('split-info').textContent = '已拆成 ' + plan.length + ' 份，共 ' + table.body.length + ' 行数据，已打包下载；也可以单独下载：';
       $('split-parts').innerHTML = '';
       files.forEach(function (f) {
         var b = document.createElement('button');
@@ -267,62 +472,183 @@
         b.onclick = function () { download(f.name, f.data, 'application/octet-stream'); };
         $('split-parts').appendChild(b);
       });
-    } catch (e) { $('split-err').textContent = '拆分失败：' + e.message; }
+      showDone('拆分完成：生成 ' + plan.length + ' 份，共 ' + table.body.length + ' 行数据，已下载 ZIP。');
+    } catch (e) { $('split-err').textContent = '拆分失败：' + (e.message || '请重试。'); }
   };
 
   /* ---------- 合并 ---------- */
-  var mergeTables = null; // [{header, body, source}]
+  var mergeRaw = [];       // 原始工作簿行 [{rows, source}]
+  var mergeTables = [];    // 规整后的表 [{header, body, source}]
+  var mergeWarnCards = []; // 每个输入表的歧义日期
+  var mergeCardsDirty = false;
+
+  function rebuildMergeTables() {
+    var hasHeader = $('merge-header').checked;
+    mergeTables = [];
+    mergeWarnCards = [];
+    mergeRaw.forEach(function (item) {
+      var n = C.normalize(item.rows, hasHeader);
+      var table = { header: n.header, body: n.body, source: item.source };
+      mergeTables.push(table);
+      mergeWarnCards.push(C.detectAmbiguousDates({ header: n.header, body: n.body }));
+    });
+  }
+
+  function mergeCardsHTML(report) {
+    return mergeTables.map(function (t, i) {
+      var rt = report.tables[i] || { missingColumns: [], extraColumns: [] };
+      var h = '<details class="sheet-card"' + (i === 0 ? ' open' : '') + ' data-source="' + esc(t.source) + '"><summary>' +
+        esc(t.source) + ' — ' + t.body.length + ' 行 × ' + t.header.length + ' 列</summary><div class="card-body">';
+      if (!t.header.length) {
+        h += '<p class="info">（空表，没有可预览的数据）</p>';
+      } else {
+        h += '<div class="cols"><span class="cols-label">列：</span>' + t.header.map(function (c) {
+          return '<span class="col-chip">' + esc(c) + '</span>';
+        }).join('') + '</div>';
+        if (rt.missingColumns.length) {
+          h += '<div class="diff"><span class="cols-label">缺少（其他表有）：</span>' + rt.missingColumns.map(function (c) {
+            return '<span class="col-chip missing">' + esc(c) + '</span>';
+          }).join('') + '</div>';
+        }
+        if (rt.extraColumns.length) {
+          h += '<div class="diff"><span class="cols-label">独有（其他表没有）：</span>' + rt.extraColumns.map(function (c) {
+            return '<span class="col-chip unique">' + esc(c) + '</span>';
+          }).join('') + '</div>';
+        }
+        h += previewHTML(t, { limit: 10, warnings: mergeWarnCards[i] });
+        if (mergeWarnCards[i].length) {
+          h += '<div class="warnbox">' + warningsHTML(mergeWarnCards[i], '歧义日期（未改原值）') + '</div>';
+        }
+      }
+      return h + '</div></details>';
+    }).join('');
+  }
+
+  function reportHTML(r) {
+    var h = '<div class="report-title">合并报告' + (r.dedupe ? '（开启去重）' : '') + '</div>';
+    h += '<div class="report-row">输入：<b>' + r.tableCount + '</b> 张表，共 <b>' + r.totalInputRows + '</b> 行数据</div>';
+    h += '<div class="report-row">输出：<b>' + r.outputRows + '</b> 行' +
+      (r.dedupe ? '，删除重复 <b>' + r.duplicatesRemoved + '</b> 行' : '（未开启去重）') + '</div>';
+    h += '<div class="report-row">列并集（' + r.columns.length + '）：' +
+      (r.columns.length ? r.columns.map(esc).join('、') : '（无）') +
+      (r.addSource ? '；输出最前面另加「来源文件」列' : '') + '</div>';
+    if (r.tables.length) {
+      h += '<ul class="report-tables">' + r.tables.map(function (t) {
+        var bits = '<b>' + esc(t.source) + '</b>：' + t.rows + ' 行';
+        if (t.missingColumns.length) bits += '；缺少：' + t.missingColumns.map(esc).join('、');
+        if (t.extraColumns.length) bits += '；独有：' + t.extraColumns.map(esc).join('、');
+        return '<li>' + bits + '</li>';
+      }).join('') + '</ul>';
+    }
+    return h;
+  }
+
   function refreshMerge() {
     $('merge-err').textContent = '';
-    if (!mergeTables || !mergeTables.length) { $('merge-go').disabled = true; return; }
-    var merged = C.mergeTables(mergeTables, $('merge-source').checked);
-    var total = mergeTables.reduce(function (s, t) { return s + t.body.length; }, 0);
-    $('merge-info').textContent = mergeTables.length + ' 张表，共 ' + total + ' 行 → 合并后 ' + merged.header.length + ' 列';
-    $('merge-preview').innerHTML = previewHTML([merged.header].concat(merged.body));
-    $('merge-go').disabled = total === 0;
+    hideDone();
+    if (!mergeTables || !mergeTables.length) {
+      $('merge-info').textContent = '';
+      $('merge-list').innerHTML = '';
+      $('merge-preview').innerHTML = '';
+      $('merge-preview-head').hidden = true;
+      $('merge-report').innerHTML = '';
+      $('merge-report').hidden = true;
+      setWarn('merge-warn', []);
+      $('merge-go').disabled = true;
+      return;
+    }
+    var addSource = $('merge-source').checked;
+    var dedupe = $('merge-dedupe').checked;
+    var merged = C.mergeTables(mergeTables, addSource, { dedupe: dedupe });
+    var report = merged.report;
+    $('merge-info').textContent = report.tableCount + ' 张表，共 ' + report.totalInputRows +
+      ' 行 → 输出 ' + report.outputRows + ' 行' + (dedupe ? '（去重 ' + report.duplicatesRemoved + '）' : '') +
+      ' · ' + report.columns.length + ' 列';
+    if (mergeCardsDirty) {
+      $('merge-list').innerHTML = mergeCardsHTML(report);
+      mergeCardsDirty = false;
+    }
+    var mergedTable = { header: merged.header, body: merged.body };
+    var warnings = C.detectAmbiguousDates(mergedTable);
+    $('merge-preview-head').hidden = false;
+    $('merge-preview').innerHTML = merged.header.length
+      ? previewHTML(mergedTable, { limit: 20, warnings: warnings })
+      : '<p class="info">（没有可合并的列）</p>';
+    setWarn('merge-warn', warnings);
+    $('merge-report').innerHTML = reportHTML(report);
+    $('merge-report').hidden = false;
+    $('merge-go').disabled = report.totalInputRows === 0;
   }
+
   async function loadMerge(files) {
-    try {
-      mergeTables = [];
-      var names = [];
-      for (var i = 0; i < files.length; i++) {
-        var sheets = await readFile(files[i]);
+    var read = [], errors = [];
+    for (var i = 0; i < files.length; i++) {
+      var file = files[i];
+      try {
+        var sheets = await readFile(file);
         sheets.forEach(function (s) {
-          var t = C.normalize(s.rows, $('merge-header').checked);
-          mergeTables.push({ header: t.header, body: t.body, source: files[i].name + (sheets.length > 1 ? ' / ' + s.name : '') });
-          names.push(files[i].name + (sheets.length > 1 ? '（' + s.name + '）' : '') + '：' + t.body.length + ' 行');
+          read.push({ rows: s.rows, source: file.name + (sheets.length > 1 ? ' / ' + s.name : '') });
         });
-      }
-      $('merge-list').innerHTML = names.map(esc).join('<br>');
-      refreshMerge();
-    } catch (e) { $('merge-err').textContent = '读取失败：' + e.message; }
+      } catch (e) { errors.push(e.message || ('无法读取「' + file.name + '」')); }
+    }
+    mergeRaw = read;
+    rebuildMergeTables();
+    mergeCardsDirty = true;
+    refreshMerge();
+    if (errors.length) {
+      $('merge-err').textContent = (read.length ? '部分文件没有读入：' : '没有读入任何文件：') + errors.join('；');
+    }
   }
+
   bindDrop('merge-drop', 'merge-file', loadMerge);
   $('merge-source').onchange = refreshMerge;
+  $('merge-dedupe').onchange = refreshMerge;
+  $('merge-fmt').onchange = function () { savePref('tsm.mergeFmt', this.value); };
   $('merge-header').onchange = function () {
-    $('merge-err').textContent = mergeTables ? '表头设置已更改，请重新选择文件以生效。' : '';
+    rebuildMergeTables();
+    mergeCardsDirty = true;
+    refreshMerge();
+    if (mergeRaw.length) $('merge-err').textContent = '';
   };
+
   $('merge-sample').onclick = function () {
-    mergeTables = [
-      { header: ['姓名', '班级', '语文'], body: [['张三', '一班', '88'], ['王五', '一班', '91']], source: '一班.csv' },
-      { header: ['班级', '姓名', '数学'], body: [['二班', '李四', '82'], ['二班', '赵六', '77']], source: '二班.csv' }
+    mergeRaw = [
+      { source: '一班.csv', rows: [['姓名', '班级', '语文'], ['张三', '一班', '88'], ['王五', '一班', '91']] },
+      { source: '二班.csv', rows: [['班级', '姓名', '数学'], ['二班', '李四', '82'], ['二班', '赵六', '77']] }
     ];
-    $('merge-list').innerHTML = '一班.csv：2 行<br>二班.csv：2 行（列顺序不同，合并时自动对齐）';
+    rebuildMergeTables();
+    mergeCardsDirty = true;
     refreshMerge();
   };
+
   $('merge-go').onclick = function () {
     try {
-      var merged = C.mergeTables(mergeTables, $('merge-source').checked);
+      if (!mergeTables.length) return;
+      var addSource = $('merge-source').checked;
+      var dedupe = $('merge-dedupe').checked;
+      var merged = C.mergeTables(mergeTables, addSource, { dedupe: dedupe });
+      if (!merged.report.totalInputRows) return;
       var rows = [merged.header].concat(merged.body);
-      if ($('merge-fmt').value === 'csv') {
-        download('合并结果.csv', new TextEncoder().encode(C.toCSV(rows)), 'text/csv');
+      var fmt = $('merge-fmt').value, name, bytes;
+      if (fmt === 'csv') {
+        name = '合并结果.csv';
+        bytes = new TextEncoder().encode(C.toCSV(rows));
       } else {
-        download('合并结果.xlsx', C.xlsxWrite(rows, '合并结果'),
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        name = '合并结果.xlsx';
+        bytes = C.xlsxWrite(rows, '合并结果');
       }
-      $('done-card').hidden = false;
-    } catch (e) { $('merge-err').textContent = '合并失败：' + e.message; }
+      download(name, bytes, fmt === 'csv' ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      var r = merged.report;
+      showDone('合并完成：' + r.tableCount + ' 张表、' + r.totalInputRows + ' 行输入 → 输出 ' + r.outputRows +
+        ' 行' + (r.dedupe ? '（去重删除 ' + r.duplicatesRemoved + ' 行）' : '') + '，已下载 ' + name + '。');
+    } catch (e) { $('merge-err').textContent = '合并失败：' + (e.message || '请重试。'); }
   };
+
+  // 恢复上次输出格式
+  var savedSplitFmt = loadPref('tsm.splitFmt');
+  if (savedSplitFmt === 'csv' || savedSplitFmt === 'xlsx') $('split-fmt').value = savedSplitFmt;
+  var savedMergeFmt = loadPref('tsm.mergeFmt');
+  if (savedMergeFmt === 'csv' || savedMergeFmt === 'xlsx') $('merge-fmt').value = savedMergeFmt;
 })();
 </script>
 <!-- 访问统计（GoatCounter，可插拔）：默认关闭，GOATCOUNTER_CODE 留空时不加载任何外部脚本。
