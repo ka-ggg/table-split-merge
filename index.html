@@ -107,6 +107,12 @@
     </div>
   </div>
 
+  <div id="done-card" hidden style="border:1px solid #c9d8f5;background:#eff5ff;border-radius:12px;padding:14px 16px;margin-top:16px;font-size:14px;line-height:1.7">
+    <strong>下载好了。</strong>表里还有空值、重复行要处理？同系列的
+    <a href="https://ka-ggg.github.io/table-cleaner/?utm_source=table-split-merge&utm_medium=done">表格清洗小工具</a>
+    可以检查空值、重复行和可疑格式。
+  </div>
+
   <section class="doc">
     <h2>怎么用</h2>
     <ul>
@@ -125,10 +131,10 @@
     </ul>
     <h2>关于作者</h2>
     <p>作者是一名高二在读学生，负责提需求与验收；这个工具主要由 AI（Muse）协助完成，在此致谢。文案亦由 Muse 撰写，内容属实。</p>
-    <p>同系列工具：<a href="https://ka-ggg.github.io/table-cleaner/">表格清洗小工具 table-cleaner</a>（去重、填空、格式统一等清洗功能）· 源码：<a href="https://github.com/ka-ggg/table-split-merge">GitHub</a></p>
+    <p>同系列工具：<a href="https://ka-ggg.github.io/table-cleaner/?utm_source=table-split-merge&utm_medium=about">表格清洗小工具 table-cleaner</a>（去重、填空、格式统一等清洗功能）· 源码：<a href="https://github.com/ka-ggg/table-split-merge">GitHub</a></p>
   </section>
 
-  <footer>表格拆分/合并工具 · 本地处理，文件不上传<br>同系列微工具：<a href="https://ka-ggg.github.io/table-cleaner/">表格清洗</a> · <a href="https://ka-ggg.github.io/id-photo-bg/">证件照换底色</a> · <a href="https://ka-ggg.github.io/image-compress/">图片压缩/格式转换</a></footer>
+  <footer>表格拆分/合并工具 · 本地处理，文件不上传<br>同系列微工具：<a href="https://ka-ggg.github.io/table-cleaner/?utm_source=table-split-merge&utm_medium=footer">表格清洗</a> · <a href="https://ka-ggg.github.io/id-photo-bg/?utm_source=table-split-merge&utm_medium=footer">证件照换底色</a> · <a href="https://ka-ggg.github.io/image-compress/?utm_source=table-split-merge&utm_medium=footer">图片压缩/格式转换</a></footer>
 </div>
 
 <script src="core.js"></script>
@@ -253,6 +259,7 @@
       });
       download(safeName(splitBase) + '_拆分结果.zip', C.zipStore(files), 'application/zip');
       $('split-info').textContent = '已拆成 ' + parts.length + ' 份并打包下载；也可以单独下载：';
+      $('done-card').hidden = false;
       $('split-parts').innerHTML = '';
       files.forEach(function (f) {
         var b = document.createElement('button');
@@ -313,8 +320,23 @@
         download('合并结果.xlsx', C.xlsxWrite(rows, '合并结果'),
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       }
+      $('done-card').hidden = false;
     } catch (e) { $('merge-err').textContent = '合并失败：' + e.message; }
   };
+})();
+</script>
+<!-- 访问统计（GoatCounter，可插拔）：默认关闭，GOATCOUNTER_CODE 留空时不加载任何外部脚本。
+     注册后填入站点代码即可启用，步骤见仓库根目录 ANALYTICS.md。 -->
+<script>
+window.GOATCOUNTER_CODE = "";
+(function () {
+  var code = window.GOATCOUNTER_CODE;
+  if (!code) return;
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = '//gc.zgo.at/count.js';
+  s.setAttribute('data-goatcounter', 'https://' + code + '.goatcounter.com/count');
+  document.head.appendChild(s);
 })();
 </script>
 </body>
