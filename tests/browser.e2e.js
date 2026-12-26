@@ -204,7 +204,7 @@ async function flowStatic(page, baseUrl) {
   ok(footerLinks.includes('https://ka-ggg.github.io/image-watermark/?utm_source=table-split-merge&utm_medium=footer'),
     '页脚应包含图片加水印互链（带 UTM）');
   const scripts = await page.$$eval('script[src]', ss => ss.map(s => s.getAttribute('src')));
-  deq(scripts, ['core.js'], '统计默认关闭时只应加载 core.js');
+  deq(scripts, ['core.js', '//gc.zgo.at/count.js'], '应加载 core.js 与 GoatCounter 统计脚本');
   const bodyText = await page.evaluate(() => document.body.textContent);
   const forbidden = '\u4e00\u6b21\u8fc7\u5ba1';
   ok(!bodyText.includes(forbidden), '页面不应出现「' + forbidden + '」文案');
